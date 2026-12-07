@@ -29,6 +29,9 @@ class Array{
 
 		//Metodo de copia
 		Array<T>& operator=(const Array<T>&);
+
+		//Devuelve el puntero del array
+		Array<T>& getArray() const; 
 };
 
 
@@ -82,4 +85,9 @@ Array<T>& Array<T>::operator=(const Array<T>& A){
 	this->tam = A.getSize();
 
 	return *this;
+}
+
+template <typename T>
+Array<T>& Array<T>::getArray() const{
+	return this->v;
 }
