@@ -1,0 +1,85 @@
+/*Esta libreria aporta la clase Array: una clase simplificada de la clase vector de la stl, la cual incorpora sus accesos e incluye su tamaño*/
+#include <cstddef>
+#include <stdexcept>
+
+template <typename T>
+class Array{
+	private:
+		T * v; //El array sobre el que trabajamos
+		size_t tam;
+	public:
+		//Constructor sin inicializar el array
+		Array(size_t);
+
+		//Constructor inicializando el array
+		Array(size_t, T);
+
+		//Constructor por copia
+		Array(const Array<T>&);
+
+		//Destructor
+		~Array();
+
+		//Metodos para acceder a elementos y modificarlos
+		T& operator[](size_t i);
+
+		const T& operator[](size_t i) const;
+
+		size_t getSize() const;
+
+		//Metodo de copia
+		Array<T>& operator=(const Array<T>&);
+};
+
+
+
+//Implementacion de los constructores y destructor:
+template <typename T>
+Array<T>::Array(size_t n): v(new T[n]), tam(n){}
+
+template <typename T>
+Array<T>::Array(size_t n, T valor): v(new T[n]), tam(n){
+	for(int i = 0; i < n; i++) v[i] = valor;
+}
+
+template <typename T>
+Array<T>::Array(const Array<T>& A): v(new T[A.getSize()]), tam(A.getSize()){
+	for(int i = 0; i < this->tam; i++) this->v[i] = A[i];
+}
+
+template <typename T>
+Array<T>::~Array(){
+	delete[] this->v;
+}
+
+//Implementacion del resto de metodos
+template <typename T>
+const T& Array<T>::operator[](size_t i) const{
+	if(i >= this->tam) throw std::out_of_range("Indice invalido"); //Controlamos un posible error
+	return this->v[i];
+}
+
+template <typename T>
+T& Array<T>::operator[](size_t i){
+	if(i >= this->tam) throw std::out_of_range("Indice invalido");
+	return this->v[i];
+}
+
+template <typename T>
+size_t Array<T>::getSize() const{
+	return this->tam;
+}
+
+template <typename T>
+Array<T>& Array<T>::operator=(const Array<T>& A){
+
+	if(this == &A) return *this;
+
+	T* nuevo = new T[A.getSize()];
+	for(size_t i = 0; i < A.getSize(); i++) nuevo[i] = A[i];
+	delete[] this->v;
+	this->v = nuevo;
+	this->tam = A.getSize();
+
+	return *this;
+}
