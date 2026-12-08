@@ -30,8 +30,11 @@ class Array{
 		//Metodo de copia
 		Array<T>& operator=(const Array<T>&);
 
-		//Devuelve el puntero del array
-		T* getArray() const; 
+		//Devuelve el puntero del array modificable
+		T* getArray(); 
+
+		//Devuelve el puntero del array no modificable
+		const T* getArray() const;
 };
 
 
@@ -88,6 +91,11 @@ Array<T>& Array<T>::operator=(const Array<T>& A){
 }
 
 template <typename T>
-T* Array<T>::getArray() const{
+T* Array<T>::getArray(){
+	return this->v;
+}
+
+template <typename T>
+const T* Array<T>::getArray() const{
 	return this->v;
 }

@@ -1,7 +1,7 @@
 //Clase de Array para la vram (GPU). Asi evitamos mantener metodos de cpu en la gpu
 #include <cstddef>
 #include <cuda_runtime.h>
-#include <"Array.hpp">
+#include "Array.hpp"
 
 template <typename T>
 struct ArrayGPU{
@@ -9,13 +9,8 @@ struct ArrayGPU{
 	T* v; //El array con los datos
 	size_t tam; //El tamaño del array
 	size_t Nbloque;
-	size_t Nhilo;
 
-	size_t numeroBloques() const; //Devuelve el numero de bloques
-	
-	size_t numeroHilos() const;
-
-	__global__ void fill(T*, T); //Funcion auxiliar para rellenar el array con un valor
+	size_t numeroBloques() const; //Devuelve el numero de bloques	
 
 	public:
 	//Constructores y destructor
@@ -35,32 +30,28 @@ struct ArrayGPU{
 
 //Implementacion de metodos privados
 
+//Este kernel rellena el array con un valor dado
 template <typename T>
-__global__ void (T* v, size_t tam, T valor){
-	int i = blockIdx.x*blockDim.x + threadIdx.x;
+__global__ void fill(T* v, size_t tam, T valor){ 
+	size_t i = blockIdx.x*blockDim.x + threadIdx.x;
 	if (i < tam) v[i] = valor;
 }
 
 template <typename T>
 size_t ArrayGPU<T>::numeroBloques() const {
-	return 1+this->tam/1024; //Un solo bloque tiene un maximo de 1024 hilos.
-}
-
-template <typename T>
-size_t ArrayGPU<T>::numeroHilos() const{
-	return Nhilo%1024;
+	return (this->tam%1024 == 0) ? this->tam/1024 : 1+this->tam/1024;
 }
 
 //Implementacion de constructores y destructor
 
 template <typename T>
-ArrayGPU<T>::ArrayGPU(size_t n): v(nullptr), tam(n), Nbloque(numeroBloques()), Nhilo(numeroHilos()){
+ArrayGPU<T>::ArrayGPU(size_t n): v(nullptr), tam(n), Nbloque(numeroBloques()){
 	cudaMalloc((void**)&v, n*sizeof(T));
 }
 
 template <typename T>
-ArrayGPU<T>::ArrayGPU(size_t n, T valor): v(nullptr), tam(n){
-	cudaMalloc((void**)&v, n*sizeof(size_t));
+ArrayGPU<T>::ArrayGPU(size_t n, T valor): v(nullptr), tam(n), Nbloque(numeroBloques()){
+	cudaMalloc((void**)&v, n*sizeof(T));
 	fill<<<this->Nbloque, 1024>>>(v, tam, valor);
 }	
 
@@ -73,11 +64,13 @@ ArrayGPU<T>::~ArrayGPU(){
 
 template <typename T>
 void ArrayGPU<T>::copyToGpu(const Array<T>& host) const{
-	cudaMemcpy(host.getArray(), this->v, this->tam*sizeof(T), cudaMemcpyHostToDevice);
+	if(host.getSize() != this->tam) throw std::out_of_range("Tamaño invalido");
+	cudaMemcpy(this->v, host.getArray(), this->tam*sizeof(T), cudaMemcpyHostToDevice);
 }
 
 template <typename T>
 void ArrayGPU<T>::copyFromGpu(Array<T>& host) const{
+	if(host.getSize() != this->tam) throw std::out_of_range("Tamaño invalido");
 	cudaMemcpy(host.getArray(), this->v, this->tam*sizeof(T), cudaMemcpyDeviceToHost);
 }
 
