@@ -31,7 +31,7 @@ class Array{
 		Array<T>& operator=(const Array<T>&);
 
 		//Devuelve el puntero del array
-		Array<T>& getArray() const; 
+		T* getArray() const; 
 };
 
 
@@ -88,6 +88,6 @@ Array<T>& Array<T>::operator=(const Array<T>& A){
 }
 
 template <typename T>
-Array<T>& Array<T>::getArray() const{
+T* Array<T>::getArray() const{
 	return this->v;
 }
