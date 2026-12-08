@@ -3,6 +3,9 @@
 #include <stdexcept>
 
 template <typename T>
+struct ArrayGPU;
+
+template <typename T>
 class Array{
 	private:
 		T * v; //El array sobre el que trabajamos
@@ -29,6 +32,8 @@ class Array{
 
 		//Metodo de copia
 		Array<T>& operator=(const Array<T>&);
+
+		Array<T>& operator=(const ArrayGPU<T>&);
 
 		//Devuelve el puntero del array modificable
 		T* getArray(); 
