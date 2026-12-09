@@ -1,6 +1,8 @@
 /*Esta libreria implementa, partiendo de la libreria de array para gpu ya implementada, un tensor para la gpu (un array de n dimensiones)*/
 #include <cstddef>
 #include "ArrayGPU.cuh"
+#include "Dimension.hpp"
+#include "Tensor.hpp"
 
 template <typename T>
 struct TensorGPU: private Dimension{
@@ -28,11 +30,11 @@ struct TensorGPU: private Dimension{
 
 		TensorGPU<T>& operator=(const Tensor<T>&);
 
-		ArrayGPU& getDato();
+		ArrayGPU<T>& getDato();
 
-		const ArrayGPU& getDato() const;
+		const ArrayGPU<T>& getDato() const;
 	
-}
+};
 
 //Implementacion de metodos privados
 
@@ -52,31 +54,31 @@ void TensorGPU<T>::fill(T valor){
 template <typename T>
 TensorGPU<T>& TensorGPU<T>::operator=(const TensorGPU<T>& A){
 	if(!(this& == A)) throw std::out_of_range("Tamaño invalido");
-	this->dato = A.getDatos();
+	this->dato = A.getDato();
 	return *this;
 }
 
 template <typename T>
 TensorGPU<T>& TensorGPU<T>::operator=(const Tensor<T>& A){
 	if(!(this& == A)) throw std::out_of_range("Tamaño invalido");
-	this->dato = A.getDatos();
+	this->dato = A.getDato();
 	return *this;
 }
 
 template <typename T>
-ArrayGPU& TensorGPU<T>::getDato(){
+ArrayGPU<T>& TensorGPU<T>::getDato(){
 	return this->dato;
 }
 
 template <typename T>
-const ArrayGPU& TensorGPU<T>::getDato() const{
+const ArrayGPU<T>& TensorGPU<T>::getDato() const{
 	return this->dato;
 }
 
 //Metodo de la libreria Tensor
 template <typename T>
 Tensor<T>& Tensor<T>::operator=(const TensorGPU<T>& A){
-	if(!(this&==A)) throw std::out_of_range("Tamaño invalido");
+	if(!(this& == A)) throw std::out_of_range("Tamaño invalido");
 	this->dato = A.getDato();
 	return *this;
 }

@@ -1,0 +1,5 @@
+If:
+  PathMatch: .*\.cuh
+
+CompileFlags:
+  Add: [-xcuda, --cuda-path=/opt/cuda, -std=c++17]
