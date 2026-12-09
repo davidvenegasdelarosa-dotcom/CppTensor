@@ -6,14 +6,13 @@
 
 
 template <typename T = float>
-class Tensor{
+class Tensor: private Dimension{
 	private: 
 		Array<T> dato; //Sera el array unidimensional en el que tendremos todos los datos, organizados en dimensiones accesibles de forma logica mediante indices
-		Array<size_t> dimension; //Este nos indica el numero de elementos de cada dimension: dimension[0] = 3 indica que tenemos 3 elementos por fila
+		//Array<size_t> dimension; //Este nos indica el numero de elementos de cada dimension: dimension[0] = 3 indica que tenemos 3 elementos por fila
 		
 		size_t posicion(const Array<size_t>&) const; //Funcion para calcular la posicion del tensor a la que queremos acceder
 
-		static size_t calcularTotal(const Array<size_t>&); //Funcion para calcular el numero total de elementos que tendra el tensor
 	public: 
 		//Constructor: obligamos a que tengan que indicar el numero de dimensiones y demas, mas no su inicializacion
 		explicit Tensor(const Array<size_t>&);
@@ -22,10 +21,11 @@ class Tensor{
 		Tensor(const Array<size_t>&, T);
 
 		//Resto de metodos
-		size_t getNumDimensiones() const; //Devuelve el numero de dimensiones del tensor
-
-		size_t getDimension(size_t) const; //Devuelve el tamaño de un eje dado
 		
+		using Dimension::getNumDimensiones;
+		using Dimension::getDimension;
+		using Dimension::calcularTotal;
+
 		size_t getNumEltos() const; //Devuelve el numero de elementos que tiene el tensor
 		
 		void fill(T); //Rellena el tensor ya inicializado
@@ -60,21 +60,10 @@ size_t Tensor<T>::calcularTotal(const Array<size_t>& A){
 
 //Implementacion de los constructores
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A): dato(calcularTotal(A)), dimension(A){}
+Tensor<T>::Tensor(const Array<size_t> &A): dimension(A), dato(calcularTotal(A)){}
 
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A, T valor): dato(calcularTotal(A), valor), dimension(A){}
-
-template <typename T>
-size_t Tensor<T>::getNumDimensiones() const{
-	return this->dimension.getSize();
-}
-
-template <typename T>
-size_t Tensor<T>::getDimension(size_t i) const{
-	if(i >= this->dimension.getSize()) throw std::out_of_range("Indice invalido");
-	return this->dimension[i];
-}
+Tensor<T>::Tensor(const Array<size_t> &A, T valor): dimension(A), dato(calcularTotal(A), valor){}
 
 template <typename T>
 size_t Tensor<T>::getNumEltos() const{
