@@ -37,6 +37,8 @@ struct ArrayGPU{
 
 	size_t getSize() const;
 
+	void fill(T); //Rellena el array con un dato dado
+
 
 };
 
@@ -169,4 +171,9 @@ Array<T>& Array<T>::operator=(const ArrayGPU<T>& A){
 	this->v = nuevo;
 	this->tam = A.getSize();
 	return *this;
+}
+
+template <typename T>
+void ArrayGPU<T>::fill(T valor){
+	fill<<<this->Nbloque, 1024>>>(this->v, this->tam, valor);
 }

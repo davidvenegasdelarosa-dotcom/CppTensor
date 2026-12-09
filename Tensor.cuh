@@ -3,7 +3,10 @@
 #include <cstddef>
 #include <stdexcept>
 #include "Array.hpp"
+#include "Dimension.hpp"
 
+template <typename T>
+struct TensorGPU;
 
 template <typename T = float>
 class Tensor: private Dimension{
@@ -25,6 +28,7 @@ class Tensor: private Dimension{
 		using Dimension::getNumDimensiones;
 		using Dimension::getDimension;
 		using Dimension::calcularTotal;
+		using Dimension::operator==;
 
 		size_t getNumEltos() const; //Devuelve el numero de elementos que tiene el tensor
 		
@@ -33,37 +37,38 @@ class Tensor: private Dimension{
 		const T& operator()(const Array<size_t>&) const; //Acceso no modificable
 
 		T& operator()(const Array<size_t>&); //Acceso modificable
+		
+		Tensor<T>& operator=(const Tensor<T>&);
+
+		Tensor<T>& operator=(const TensorGPU<T>&);
+
+		Array<T>& getDatos();
+		const Array<T>& getDato() const;
 };
 
 
 
 //Implementacion de metodos privados
 template <typename T>
-size_t Array<T>::posicion(const Array<T>& A){
+size_t Tensor<T>::posicion(const Array<T>& A) const{
 	//Debemos controlar que no estemos intentando acceder a un elemento fuera del tensor
-	if(A.getSize() > this->getNumDimensiones() || A.getSize() == 0) throw std::out_of_range("Indice invalido");
+	if(A.getSize() != this->getNumDimensiones()) throw std::out_of_range("Tamaño invalido");
 
 	//Ahora si, calculamos
 	size_t posicion = 0;
 	for(int i = 0; i < A.getSize(); i++){
-		if(A[i] >= this->dimension[i]) throw std::out_of_range("Indice invalido");
-		posicion = posicion * this->dimension[i] + A[i]; //Como "dato" es un array unidimensional, debemos acceder a las distintas dimensiones mediante logica de indices
+		if(A[i] >= this->getDimension(i)) throw std::out_of_range("Indice invalido");
+		posicion = posicion * this->getDimension(i) + A[i]; //Como "dato" es un array unidimensional, debemos acceder a las distintas dimensiones mediante logica de indices
 	}
-}
-
-template <typename T>
-size_t Tensor<T>::calcularTotal(const Array<size_t>& A){
-	size_t total = 1;
-	for(size_t i = 0; i < A.getSize(); i++) total *= A[i]; //Se multiplica por cada dimension adicional
-	return total;
+	return posicion;
 }
 
 //Implementacion de los constructores
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A): dimension(A), dato(calcularTotal(A)){}
+Tensor<T>::Tensor(const Array<size_t> &A): Dimension(A), dato(Dimension::calcularTotal()){}
 
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A, T valor): dimension(A), dato(calcularTotal(A), valor){}
+Tensor<T>::Tensor(const Array<size_t> &A, T valor): Dimension(A), dato(Dimension::calcularTotal(), valor){}
 
 template <typename T>
 size_t Tensor<T>::getNumEltos() const{
@@ -85,3 +90,19 @@ const T& Tensor<T>::operator()(const Array<size_t>& A) const{
 	return this->dato[posicion(A)];
 }
 
+template <typename T>
+Tensor<T>& Tensor<T>::operator=(const Tensor<T>& A){
+	if(!(this& == A)) throw std::out_of_range("Tamaño invalido");
+	this->dato = A.getDato();
+	return *this;
+}
+
+template <typename T>
+Array<T>& Tensor<T>::getDatos(){
+	return this->dato;
+}
+
+template <typename T>
+const Array<T>& Tensor<T>::getDatos() const{
+	return this->dato;
+}
