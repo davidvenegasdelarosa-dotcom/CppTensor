@@ -1,15 +1,16 @@
 /*Esta libreria implementa desde 0 la clase de Tensor junto con todos sus metodos, tanto para la cpu como para la gpu. Este manejara todos los datos y pesos que utilicemos en las distintasi
  * redes neuronales que implementemos*/
+#pragma once
 #include <cstddef>
 #include <stdexcept>
 #include "Array.hpp"
-#include "Dimension.hpp"
+#include "TensorBase.hpp"
 
 template <typename T>
 struct TensorGPU;
 
 template <typename T = float>
-class Tensor: private Dimension{
+class Tensor: public TensorBase{
 	private: 
 		Array<T> dato; //Sera el array unidimensional en el que tendremos todos los datos, organizados en dimensiones accesibles de forma logica mediante indices
 		//Array<size_t> dimension; //Este nos indica el numero de elementos de cada dimension: dimension[0] = 3 indica que tenemos 3 elementos por fila
@@ -25,11 +26,6 @@ class Tensor: private Dimension{
 
 		//Resto de metodos
 		
-		using Dimension::getNumDimensiones;
-		using Dimension::getDimension;
-		using Dimension::calcularTotal;
-		using Dimension::operator==;
-
 		size_t getNumEltos() const; //Devuelve el numero de elementos que tiene el tensor
 		
 		void fill(T); //Rellena el tensor ya inicializado
@@ -50,7 +46,7 @@ class Tensor: private Dimension{
 
 //Implementacion de metodos privados
 template <typename T>
-size_t Tensor<T>::posicion(const Array<T>& A) const{
+size_t Tensor<T>::posicion(const Array<size_t>& A) const{
 	//Debemos controlar que no estemos intentando acceder a un elemento fuera del tensor
 	if(A.getSize() != this->getNumDimensiones()) throw std::out_of_range("Tamaño invalido");
 
@@ -65,10 +61,10 @@ size_t Tensor<T>::posicion(const Array<T>& A) const{
 
 //Implementacion de los constructores
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A): Dimension(A), dato(Dimension::calcularTotal()){}
+Tensor<T>::Tensor(const Array<size_t> &A): TensorBase(A), dato(TensorBase::calcularTotal()){}
 
 template <typename T>
-Tensor<T>::Tensor(const Array<size_t> &A, T valor): Dimension(A), dato(Dimension::calcularTotal(), valor){}
+Tensor<T>::Tensor(const Array<size_t> &A, T valor): TensorBase(A), dato(TensorBase::calcularTotal(), valor){}
 
 template <typename T>
 size_t Tensor<T>::getNumEltos() const{
@@ -92,7 +88,7 @@ const T& Tensor<T>::operator()(const Array<size_t>& A) const{
 
 template <typename T>
 Tensor<T>& Tensor<T>::operator=(const Tensor<T>& A){
-	if(!(this& == A)) throw std::out_of_range("Tamaño invalido");
+	if(!(*this == A)) throw std::out_of_range("Tamaño invalido");
 	this->dato = A.getDato();
 	return *this;
 }
@@ -103,6 +99,6 @@ Array<T>& Tensor<T>::getDatos(){
 }
 
 template <typename T>
-const Array<T>& Tensor<T>::getDatos() const{
+const Array<T>& Tensor<T>::getDato() const{
 	return this->dato;
 }
