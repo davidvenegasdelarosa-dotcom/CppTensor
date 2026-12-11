@@ -1,6 +1,8 @@
 /*Esta libreria aporta la clase Array: una clase simplificada de la clase vector de la stl, la cual incorpora sus accesos e incluye su tamaño*/
+#pragma once
 #include <cstddef>
 #include <stdexcept>
+#include <random>
 
 template <typename T>
 struct ArrayGPU;
@@ -40,6 +42,10 @@ class Array{
 
 		//Devuelve el puntero del array no modificable
 		const T* getArray() const;
+
+		void fill(T); //Rellena el array con un valor dado
+		
+		void fillRandom(T, T); //Rellena el array de valores aleatorios de un intervalo dado
 };
 
 
@@ -103,4 +109,14 @@ T* Array<T>::getArray(){
 template <typename T>
 const T* Array<T>::getArray() const{
 	return this->v;
+}
+
+template <typename T>
+void Array<T>::fill(T valor){
+	for(size_t i = 0; i < this->tam; i++) this->v[i] = valor;
+}
+
+template <typename T>
+void Array<T>::fillRandom(T min, T max){
+	for(size_t i = 0; i < this->tam; i++) this->v[i] = ((T)rand()/RAND_MAX) * max - min;
 }
