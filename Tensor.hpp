@@ -29,6 +29,7 @@ class Tensor: public TensorBase{
 		size_t getNumEltos() const; //Devuelve el numero de elementos que tiene el tensor
 		
 		void fill(T); //Rellena el tensor ya inicializado
+		void fillRandom(T, T); //Rellena el tensor con valores aleatorios en un intervalor dado
 
 		const T& operator()(const Array<size_t>&) const; //Acceso no modificable
 
@@ -38,7 +39,8 @@ class Tensor: public TensorBase{
 
 		Tensor<T>& operator=(const TensorGPU<T>&);
 
-		Array<T>& getDatos();
+		Array<T>& getDato();
+
 		const Array<T>& getDato() const;
 };
 
@@ -73,7 +75,12 @@ size_t Tensor<T>::getNumEltos() const{
 
 template <typename T>
 void Tensor<T>::fill(T valor){
-	for(size_t i = 0; i < this->dato.getSize(); i++) this->dato[i] = valor;
+	this->dato.fill(valor);
+}
+
+template <typename T>
+void Tensor<T>::fillRandom(T min, T max){
+	this->dato.fillRandom(min, max);
 }
 
 template <typename T>
@@ -94,7 +101,7 @@ Tensor<T>& Tensor<T>::operator=(const Tensor<T>& A){
 }
 
 template <typename T>
-Array<T>& Tensor<T>::getDatos(){
+Array<T>& Tensor<T>::getDato(){
 	return this->dato;
 }
 

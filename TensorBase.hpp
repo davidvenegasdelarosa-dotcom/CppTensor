@@ -1,4 +1,5 @@
 //Clase Dimension: se encargara de las dimensiones que tendran los tensores, independientemente de la region en la que se almacenen (ram/vram)
+#pragma once
 #include <cstddef>
 #include "Array.hpp"
 

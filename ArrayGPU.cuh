@@ -1,4 +1,5 @@
 //Clase de Array para la vram (GPU). Asi evitamos mantener metodos de cpu en la gpu
+#pragma once
 #include <cstddef>
 #include <cuda_runtime.h>
 #include "Array.hpp"
@@ -62,7 +63,7 @@ void ArrayGPU<T>::comprobarEjecucion() const{
 
 //Este kernel rellena el array con un valor dado
 template <typename T>
-__global__ void fill(T* v, size_t tam, T valor){ 
+__global__ void fillCUDA(T* v, size_t tam, T valor){ 
 	size_t i = blockIdx.x*blockDim.x + threadIdx.x;
 	if (i < tam) v[i] = valor;
 }
@@ -76,63 +77,77 @@ size_t ArrayGPU<T>::numeroBloques() const{
 
 template <typename T>
 ArrayGPU<T>::ArrayGPU(size_t n): v(nullptr), tam(n), Nbloque(numeroBloques()){
-	cudaError_t error = cudaMalloc((void**)&v, n*sizeof(T));
-	if(error != cudaSuccess){ //Controlamos que no haya ningun error en la reserva de memoria 
-		cudaFree(v);
-		throw std::runtime_error(cudaGetErrorString(error));
+	if(n != 0){
+		cudaError_t error = cudaMalloc((void**)&v, n*sizeof(T));
+		if(error != cudaSuccess){ //Controlamos que no haya ningun error en la reserva de memoria 
+			cudaFree(v);
+			throw std::runtime_error(cudaGetErrorString(error));
+		}
 	}
 }
 
 template <typename T>
 ArrayGPU<T>::ArrayGPU(size_t n, T valor): v(nullptr), tam(n), Nbloque(numeroBloques()){
-	cudaError_t error = cudaMalloc((void**)&v, n*sizeof(T));
-	if(error != cudaSuccess){
-		cudaFree(v);
-		throw std::runtime_error(cudaGetErrorString(error));
-	}
+	if(n != 0){
+		cudaError_t error = cudaMalloc((void**)&v, n*sizeof(T));
+		if(error != cudaSuccess){
+			cudaFree(v);
+			throw std::runtime_error(cudaGetErrorString(error));
+		}	
 
-	fill<<<this->Nbloque, 1024>>>(v, tam, valor); //Rellenamos el array con el valor
+		fillCUDA<<<this->Nbloque, 1024>>>(v, tam, valor); //Rellenamos el array con el valor
+		try{
+			comprobarError();
+		} catch(...){
+			cudaFree(v);
+			throw;
+		}
+	}
 }	
 
 template <typename T>
 ArrayGPU<T>::ArrayGPU(const ArrayGPU<T>& A): v(nullptr), tam(A.getSize()), Nbloque(numeroBloques()){
-	cudaError_t error = cudaMalloc((void**)&v, this->tam*sizeof(T));
-	if(error != cudaSuccess){
-		cudaFree(v);
-		throw std::runtime_error(cudaGetErrorString(error));
-	}
+	if(this->tam != 0){
+		cudaError_t error = cudaMalloc((void**)&v, this->tam*sizeof(T));
+		if(error != cudaSuccess){
+			cudaFree(v);
+			throw std::runtime_error(cudaGetErrorString(error));
+		}
 
-	try{
-		*this = A;
-	}
-	catch(...){
-		cudaFree(v);
-		v = nullptr;
-		throw;
+		try{	
+			*this = A;
+		}
+		catch(...){
+			cudaFree(v);
+			v = nullptr;
+			throw;
+		}
 	}
 }
 
 template <typename T>
 ArrayGPU<T>::ArrayGPU(const Array<T>& A): v(nullptr), tam(A.getSize()), Nbloque(numeroBloques()){
-	cudaError_t error = cudaMalloc((void**)&v, this->tam*sizeof(T));
-	if(error != cudaSuccess){
-		cudaFree(v);
-		throw std::runtime_error(cudaGetErrorString(error));
-	}
-	//Para no duplicar codigo, reciclaremos el operador = ya implementado, pero al ser este un constructor, necesitaremos liberar la memoria en cuda en caso de lanzar una excepcion
-	try{
-		*this = A;
-	}
-	catch(...){
-		cudaFree(v);
-		v = nullptr;
-		throw;
+	if(this->tam != 0){
+		cudaError_t error = cudaMalloc((void**)&v, this->tam*sizeof(T));
+		if(error != cudaSuccess){
+			cudaFree(v);
+			throw std::runtime_error(cudaGetErrorString(error));
+		}
+		//Para no duplicar codigo, reciclaremos el operador = ya implementado, pero al ser este un constructor, necesitaremos liberar la memoria en cuda en caso de lanzar una excepcion
+		try{
+			*this = A;
+		}
+		catch(...){
+			cudaFree(v);
+			v = nullptr;
+			throw;
+		}
 	}
 }
 
 template <typename T>
 ArrayGPU<T>::~ArrayGPU(){
-	cudaFree(v); //Liberamos la memoria vram
+	if(this->tam != 0)cudaFree(v); //Liberamos la memoria vram
 }
 
 //Implementacion del resto de metodos
@@ -191,6 +206,6 @@ Array<T>& Array<T>::operator=(const ArrayGPU<T>& A){
 
 template <typename T>
 void ArrayGPU<T>::fill(T valor){
-	fill<<<this->Nbloque, 1024>>>(this->v, this->tam, valor);
+	fillCUDA<<<this->Nbloque, 1024>>>(this->v, this->tam, valor);
 	comprobarError(); //Comprobamos un posible error ocurrido en fill
 }

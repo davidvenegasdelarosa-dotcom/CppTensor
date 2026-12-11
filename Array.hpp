@@ -118,5 +118,5 @@ void Array<T>::fill(T valor){
 
 template <typename T>
 void Array<T>::fillRandom(T min, T max){
-	for(size_t i = 0; i < this->tam; i++) this->v[i] = ((T)rand()/RAND_MAX) * max - min;
+	for(size_t i = 0; i < this->tam; i++) this->v[i] = (T)(min + std::rand()*(max - min));
 }
