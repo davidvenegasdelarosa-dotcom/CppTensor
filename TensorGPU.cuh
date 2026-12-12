@@ -18,6 +18,10 @@ struct TensorGPU: public TensorBase{
 		TensorGPU(const Array<size_t>&); //Le indicamos las dimensiones que usaremos
 
 		TensorGPU(const Array<size_t>&, T); //Le indicamos ademas un valor para inicializar
+
+		TensorGPU(TensorGPU<T>&&) noexcept = default;
+
+		TensorGPU(const TensorGPU<T>&) = default;
 		
 		//Resto de metodos
 		
@@ -26,6 +30,8 @@ struct TensorGPU: public TensorBase{
 		TensorGPU<T>& operator=(const TensorGPU<T>&);
 
 		TensorGPU<T>& operator=(const Tensor<T>&);
+
+		TensorGPU<T>& operator=(TensorGPU<T>&&) noexcept = default;
 
 		ArrayGPU<T>& getDato();
 

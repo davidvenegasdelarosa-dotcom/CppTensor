@@ -13,8 +13,6 @@ struct ArrayGPU{
 
 	size_t numeroBloques() const; //Devuelve el numero de bloques	
 	
-	void comprobarError() const; //Esta funcion comprueba que no haya ocurrido algun error en la ultima llamada a un kernel cuda. En caso de haberlo, lanza una excepcion
-	
 	void comprobarEjecucion() const; //Similar al anterior, pero comprueba toda la ejecucion de la gpu, buscando algun acceso ilegal en memoria
 
 	public:
@@ -56,7 +54,7 @@ struct ArrayGPU{
 //Implementacion de metodos privados
 
 template <typename T>
-void ArrayGPU<T>::comprobarError() const{
+void comprobarError(){
 	cudaError_t error = cudaGetLastError();
 	if (error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
 }

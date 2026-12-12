@@ -24,6 +24,10 @@ class Tensor: public TensorBase{
 		//En este constructor si exigimos la inicializacion
 		Tensor(const Array<size_t>&, T);
 
+		Tensor(const Tensor<T>&);
+
+		Tensor(Tensor<T>&&) noexcept = default;
+
 		//Resto de metodos
 		
 		size_t getNumEltos() const; //Devuelve el numero de elementos que tiene el tensor
@@ -38,6 +42,8 @@ class Tensor: public TensorBase{
 		Tensor<T>& operator=(const Tensor<T>&);
 
 		Tensor<T>& operator=(const TensorGPU<T>&);
+
+		Tensor<T>& operator=(Tensor<T>&&) noexcept = default;
 
 		Array<T>& getDato();
 
@@ -67,6 +73,11 @@ Tensor<T>::Tensor(const Array<size_t> &A): TensorBase(A), dato(TensorBase::calcu
 
 template <typename T>
 Tensor<T>::Tensor(const Array<size_t> &A, T valor): TensorBase(A), dato(TensorBase::calcularTotal(), valor){}
+
+template <typename T>
+Tensor<T>::Tensor(const Tensor<T>& A): TensorBase(A), dato(A.dato){}
+
+//Implementacion del resto de metodos
 
 template <typename T>
 size_t Tensor<T>::getNumEltos() const{
