@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <random>
+#include <type_traits>
 
 template <typename T>
 struct ArrayGPU;
@@ -22,6 +23,9 @@ class Array{
 		//Constructor por copia
 		Array(const Array<T>&);
 
+		//Constructor por copia por movimiento
+		Array(Array<T>&&) noexcept;
+
 		//Destructor
 		~Array();
 
@@ -36,6 +40,9 @@ class Array{
 		Array<T>& operator=(const Array<T>&);
 
 		Array<T>& operator=(const ArrayGPU<T>&);
+
+		//Operador para copia por movimiento
+		Array<T>& operator=(Array<T>&&) noexcept;
 
 		//Devuelve el puntero del array modificable
 		T* getArray(); 
@@ -60,8 +67,14 @@ Array<T>::Array(size_t n, T valor): v(new T[n]), tam(n){
 }
 
 template <typename T>
-Array<T>::Array(const Array<T>& A): v(new T[A.getSize()]), tam(A.getSize()){
+Array<T>::Array(const Array<T>& A): v(new T[A.tam]), tam(A.tam){
 	for(int i = 0; i < this->tam; i++) this->v[i] = A[i];
+}
+
+template <typename T>
+Array<T>::Array(Array<T>&& A) noexcept: v(A.v), tam(A.tam){
+	A.v = nullptr;
+	A.tam = 0;
 }
 
 template <typename T>
@@ -92,12 +105,23 @@ Array<T>& Array<T>::operator=(const Array<T>& A){
 
 	if(this == &A) return *this;
 
-	T* nuevo = new T[A.getSize()];
-	for(size_t i = 0; i < A.getSize(); i++) nuevo[i] = A[i];
+	T* nuevo = new T[A.tam];
+	for(size_t i = 0; i < A.tam; i++) nuevo[i] = A[i];
 	delete[] this->v;
 	this->v = nuevo;
-	this->tam = A.getSize();
+	this->tam = A.tam;
 
+	return *this;
+}
+
+template <typename T>
+Array<T>& Array<T>::operator=(Array<T>&& A) noexcept {
+	if(this == &A) return *this;
+	if(this->v != nullptr) delete[] this->v;
+	this->v = A.v;
+	this->tam = A.tam;
+	A.v = nullptr;
+	A.tam = 0;
 	return *this;
 }
 
@@ -118,5 +142,22 @@ void Array<T>::fill(T valor){
 
 template <typename T>
 void Array<T>::fillRandom(T min, T max){
-	for(size_t i = 0; i < this->tam; i++) this->v[i] = (T)(min + std::rand()*(max - min));
+	//Comprobamos que el intervalo sea valido
+	if(min > max) throw std::invalid_argument("Intervalo invalido");
+	
+	//Inicializamos el generador
+	static thread_local std::mt19937 generador(
+		std::random_device{}()
+	);
+	
+	//Comprobamos el tipo de valor que tenemos, ya que no podemos tratar de igual manera a un entero que aun flotante
+	if constexpr(std::is_integral_v<T>){ 
+		std::uniform_int_distribution<T> distribucion(min, max);
+		for(size_t i = 0; i < this->tam; i++) this->v[i] = distribucion(generador);
+	}
+	else if constexpr(std::is_floating_point_v<T>){
+		std::uniform_real_distribution<T> distribucion(min, max);
+		for(size_t i = 0; i < this->tam; i++) this->v[i] = distribucion(generador);
+	}
+	else static_assert(std::is_arithmetic_v<T>, "Tipo de valor incompatible con fillRandom");
 }

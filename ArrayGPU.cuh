@@ -28,6 +28,8 @@ struct ArrayGPU{
 
 	ArrayGPU(const Array<T>&); //Constructor por copia de CPU
 	
+	ArrayGPU(ArrayGPU<T>&&) noexcept; //Constructor por copia por movimiento
+	
 	~ArrayGPU();
 
 	//Resto de metodos
@@ -35,12 +37,16 @@ struct ArrayGPU{
 	ArrayGPU<T>& operator=(const ArrayGPU<T>&); //Metodo de copia con sobrecarga de operador
 	
 	ArrayGPU<T>& operator=(const Array<T>&); //Metodo de copia pero con un array de cpu
+	
+	ArrayGPU<T>& operator=(ArrayGPU<T>&&) noexcept; //Operador de asignacion por movimiento
 
 	const T* getArray() const;
 
 	T* getArray();
 
 	size_t getSize() const;
+
+	size_t getNbloque() const;
 
 	void fill(T); //Rellena el array con un dato dado
 
@@ -146,17 +152,26 @@ ArrayGPU<T>::ArrayGPU(const Array<T>& A): v(nullptr), tam(A.getSize()), Nbloque(
 }
 
 template <typename T>
+ArrayGPU<T>::ArrayGPU(ArrayGPU<T>&& A) noexcept: v(A.v), tam(A.tam), Nbloque(A.Nbloque){
+	A.v = nullptr;
+	A.tam = 0;
+	A.Nbloque = 0;
+}
+
+template <typename T>
 ArrayGPU<T>::~ArrayGPU(){
-	if(this->tam != 0)cudaFree(v); //Liberamos la memoria vram
+	if(this->v != nullptr) cudaFree(v); //Liberamos la memoria vram
 }
 
 //Implementacion del resto de metodos
 
 template <typename T>
-ArrayGPU<T>& ArrayGPU<T>::operator=(const Array<T>& host){
-	if(host.getSize() != this->tam) throw std::out_of_range("Tamaño invalido");
+ArrayGPU<T>& ArrayGPU<T>::operator=(const Array<T>& A){
+	if(A.getSize() != this->tam) throw std::out_of_range("Tamaño invalido");
+	
+	if(this->tam == 0) return *this; //No hay nada que copiar
 
-	cudaError_t error = cudaMemcpy(this->v, host.getArray(), this->tam*sizeof(T), cudaMemcpyHostToDevice);
+	cudaError_t error = cudaMemcpy(this->v, A.getArray(), this->tam*sizeof(T), cudaMemcpyHostToDevice);
 	if(error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
 
 	return *this;
@@ -165,10 +180,27 @@ ArrayGPU<T>& ArrayGPU<T>::operator=(const Array<T>& host){
 
 template <typename T>
 ArrayGPU<T>& ArrayGPU<T>::operator=(const ArrayGPU<T>& A){
-	if(this->tam != A.getSize()) throw std::out_of_range("Tamaño invalido");
+	if(this == &A) return *this;
 
-	cudaError_t error = cudaMemcpy(this->v, A.getArray(), this->tam*sizeof(T), cudaMemcpyDeviceToDevice);
+	if(this->tam != A.tam) throw std::out_of_range("Tamaño invalido");
+
+	if(this->tam == 0) return *this; //Es innecesario copiar los elementos de ambos si el tamaño es 0 (significa que no hay nada que copiar)
+
+	cudaError_t error = cudaMemcpy(this->v, A.v, this->tam*sizeof(T), cudaMemcpyDeviceToDevice);
 	if(error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
+	return *this;
+}
+
+template <typename T>
+ArrayGPU<T>& ArrayGPU<T>::operator=(ArrayGPU<T>&& A) noexcept{
+	if(this == &A) return *this;
+	if(this->v != nullptr) cudaFree(this->v);
+	this->v = A.v;
+	this->tam = A.tam;
+	this->Nbloque = A.Nbloque;
+	A.v = nullptr;
+	A.tam = 0;
+	A.Nbloque = 0;
 	return *this;
 }
 
@@ -176,6 +208,7 @@ template <typename T>
 size_t ArrayGPU<T>::getSize() const{
 	return this->tam;
 }
+
 
 template <typename T>
 const T* ArrayGPU<T>::getArray() const{
@@ -185,6 +218,11 @@ const T* ArrayGPU<T>::getArray() const{
 template <typename T>
 T* ArrayGPU<T>::getArray(){
 	return this->v;
+}
+
+template <typename T>
+size_t ArrayGPU<T>::getNbloque() const{
+	return this->Nbloque;
 }
 
 //Implementacion de un metodo de la libreria de Array.hpp
@@ -206,6 +244,8 @@ Array<T>& Array<T>::operator=(const ArrayGPU<T>& A){
 
 template <typename T>
 void ArrayGPU<T>::fill(T valor){
-	fillCUDA<<<this->Nbloque, 1024>>>(this->v, this->tam, valor);
-	comprobarError(); //Comprobamos un posible error ocurrido en fill
+	if(this->tam != 0){
+		fillCUDA<<<this->Nbloque, 1024>>>(this->v, this->tam, valor);
+		comprobarError(); //Comprobamos un posible error ocurrido en fill
+	}
 }
