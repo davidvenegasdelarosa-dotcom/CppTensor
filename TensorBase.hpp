@@ -5,7 +5,7 @@
 
 class TensorBase{
 	private:
-		Array<size_t> dimension;
+		Array<size_t> dimensiones;
 	public:
 		//Constructores
 		TensorBase(const Array<size_t>&);
@@ -17,25 +17,37 @@ class TensorBase{
 
 		size_t calcularTotal() const; //Calcula el numero maximo de elementos
 		
+		const Array<size_t>& getDimensiones() const;
+
+		Array<size_t>& getDimensiones();
+		
 		bool operator==(const TensorBase&) const; //Devuelve true si las dimensiones son equivalentes
 
 };
 
 //Constructor: obligamos a que sea un constructor por copia
-TensorBase::TensorBase(const Array<size_t>& A): dimension(A){}
+TensorBase::TensorBase(const Array<size_t>& A): dimensiones(A){}
 
 size_t TensorBase::getNumDimensiones() const{
-	return dimension.getSize();
+	return dimensiones.getSize();
 }
 
 size_t TensorBase::getDimension(size_t i) const{
-	return dimension[i]; //El error ya esta controlado en el tad Array
+	return dimensiones[i]; //El error ya esta controlado en el tad Array
 }
 
 size_t TensorBase::calcularTotal() const{
 	size_t total = 1;
-	for(size_t i = 0; i < dimension.getSize(); i++) total *= dimension[i];
+	for(size_t i = 0; i < dimensiones.getSize(); i++) total *= dimensiones[i];
 	return total;
+}
+
+const Array<size_t>& TensorBase::getDimensiones() const{
+	return this->dimensiones;
+}
+
+Array<size_t>& TensorBase::getDimensiones() {
+	return this->dimensiones;
 }
 
 bool TensorBase::operator==(const TensorBase& D) const{

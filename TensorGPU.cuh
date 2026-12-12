@@ -10,6 +10,7 @@ struct TensorGPU: public TensorBase{
 	private:
 		ArrayGPU<T> dato; //El array que se almacena en la vram, asi que usamos el tad ArrayGPU
 		//Array<size_t> dimension; Recordemos que tenemos este atributo, heredado de Dimension
+		ArrayGPU<size_t> pDimension;
 		
 	public:
 		//Constructores y destructor
@@ -28,6 +29,10 @@ struct TensorGPU: public TensorBase{
 
 		ArrayGPU<T>& getDato();
 
+		ArrayGPU<size_t>& getPDimension();
+
+		const ArrayGPU<size_t>& getPDimension() const;
+
 		const ArrayGPU<T>& getDato() const;
 	
 };
@@ -37,10 +42,12 @@ struct TensorGPU: public TensorBase{
 //Constructores y destructor
 
 template <typename T>
-TensorGPU<T>::TensorGPU(const Array<size_t>& A): TensorBase(A), dato(TensorBase::calcularTotal()){} //Aqui aprovechamos los constructores de cada clase
+TensorGPU<T>::TensorGPU(const Array<size_t>& A): TensorBase(A), dato(TensorBase::calcularTotal()), pDimension(A){}
 
 template <typename T>
-TensorGPU<T>::TensorGPU(const Array<size_t>& A, T valor): TensorBase(A), dato(TensorBase::calcularTotal(), valor){}
+TensorGPU<T>::TensorGPU(const Array<size_t>& A, T valor): TensorBase(A), dato(TensorBase::calcularTotal(), valor), pDimension(A){}
+
+//Implementacion del resto de metodos
 
 template <typename T>
 void TensorGPU<T>::fill(T valor){
@@ -71,6 +78,16 @@ const ArrayGPU<T>& TensorGPU<T>::getDato() const{
 	return this->dato;
 }
 
+template <typename T>
+ArrayGPU<size_t>& TensorGPU<T>::getPDimension(){
+	return this->pDimension;
+}
+
+template <typename T>
+const ArrayGPU<size_t>& TensorGPU<T>::getPDimension() const{
+	return this->pDimension;
+}
+
 //Metodo de la libreria Tensor
 template <typename T>
 inline Tensor<T>& Tensor<T>::operator=(const TensorGPU<T>& A){
@@ -80,7 +97,7 @@ inline Tensor<T>& Tensor<T>::operator=(const TensorGPU<T>& A){
 }
 
 //Kernel para calcular la posicion a la que debemos acceder del array unidimensional para obtener del tensor el valor (inventado) Tensor[4][1][6][2]. Recibimos un array con los valores (4, 1, 6, 2)
-__device__ size_t posicion(size_t* puntero, size_t* dimensiones, size_t tam){
+__device__ size_t posicion(const size_t* puntero, const size_t* dimensiones, size_t tam){
 	size_t indice = 0;
 	for(size_t i = 0; i < tam; i++) indice = indice * dimensiones[i] + puntero[i]; //Suponemos, con total confianza, que ambos arrays tienen el mismo tamaño
 	return indice;
