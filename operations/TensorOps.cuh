@@ -3,9 +3,10 @@
 #include <cuda_runtime.h>
 #include "../TensorGPU.cuh"
 #include "../ArrayGPU.cuh"
+#include "Operaciones.cuh"
+#include "CudaTools.cuh"
 #include <stdexcept>
 #include <limits>
-#define HILOS 1024
 
 /*En esta libreria se vera las variables inf y sup, las cuales indican el limite inferior y el limite superior, en caso de que no queramos aplicar la operacion indicada a todos los elementos del tensor.
  * Si no se indica sus valores, el limite inferior sera 0 y el limite superior sera el numero de elementos del tensor*/
@@ -67,61 +68,6 @@ T minimo(const TensorGPU<T>& A, size_t inf = 0, size_t sup = 0);
 template <typename T>
 T productorio(const TensorGPU<T>& A, size_t inf = 0, size_t sup = 0); //Lo he metido por capricho; sin embargo, su uso no es recomendable, debido al alto peligro de desbordamiento
 
-inline size_t calcularBloques(size_t);
-
-/*Estructuras para definir operaciones, asi no replicamos codigo. Su esquema sera la operacion correspondiente 
- * (una suma, un producto, una comparacion de mayor o de menor...) y la inicializacion del caso base*/
-struct Sumatorio{
-	template <typename T>
-	__device__ T operator()(T a, T b) const{
-		return a + b;
-	}
-
-	template <typename T>
-	static constexpr T inicializar() {
-		return T{};
-	}
-
-};
-
-struct Maximo{
-	template <typename T>
-	__device__ T operator()(T a, T b) const{
-		return (a < b) ? b : a;
-	}
-
-	template <typename T>
-	static constexpr T inicializar() {
-		return std::numeric_limits<T>::lowest();
-	}
-
-};
-
-struct Minimo{
-	template <typename T>
-	__device__ T operator()(T a, T b) const{
-		return (a < b) ? a : b;
-	}
-
-	template <typename T>
-	static constexpr T inicializar(){
-		return std::numeric_limits<T>::max();
-	};
-
-};
-
-struct Productorio{
-	template <typename T>
-	__device__ T operator()(T a, T b) const{
-		return a * b;
-	}
-
-	template <typename T>
-	static constexpr T inicializar(){
-		return T(1);
-	}
-};
-
 //Funciones que llamaremos nosotros
 
 template <typename T, typename Operacion>
@@ -145,13 +91,13 @@ T general(const TensorGPU<T>& A, size_t inf, size_t sup, Operacion op){
 
 template <typename T>
 T sumatorio(const TensorGPU<T>& A, size_t inf, size_t sup){
-	return general(A, inf, sup, Sumatorio{});
+	return general(A, inf, sup, Sumar{});
 }
 
 template <typename T>
 double media(const TensorGPU<T>& A, size_t inf, size_t sup){
 	if(sup == 0) sup = A.getDato().getSize();
-	T total = general(A, inf, sup, Sumatorio{});
+	T total = general(A, inf, sup, Sumar{});
 	return static_cast<double>(total) / static_cast<double>(sup - inf); //No hay peligro con el intervalo, ya que ya hubiese saltado una excepcion en el metodo general
 }
 
@@ -167,10 +113,5 @@ T minimo(const TensorGPU<T>& A, size_t inf, size_t sup){
 
 template <typename T>
 T productorio(const TensorGPU<T>& A, size_t inf, size_t sup){
-	return general(A, inf, sup, Productorio{});
-}
-
-//Funcion auxiliar para calcular el numero de bloques a lanzar
-inline size_t calcularBloques(size_t c){
-	return (c/HILOS) + (c % HILOS != 0);
+	return general(A, inf, sup, Producto{});
 }

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cuda_runtime.h>
 #include "Array.hpp"
+#include "./operations/CudaTools.cuh"
 
 template <typename T>
 struct ArrayGPU{
@@ -13,8 +14,6 @@ struct ArrayGPU{
 
 	size_t numeroBloques() const; //Devuelve el numero de bloques	
 	
-	void comprobarEjecucion() const; //Similar al anterior, pero comprueba toda la ejecucion de la gpu, buscando algun acceso ilegal en memoria
-
 	public:
 	//Constructores y destructor
 	
@@ -53,17 +52,6 @@ struct ArrayGPU{
 
 //Implementacion de metodos privados
 
-template <typename T>
-void comprobarError(){
-	cudaError_t error = cudaGetLastError();
-	if (error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-}
-
-template <typename T>
-void ArrayGPU<T>::comprobarEjecucion() const{
-	cudaError_t error = cudaDeviceSynchronize();
-	if (error != cudaSuccess) throw std::runtime_error(cudaGetErrorString(error));
-}
 
 //Este kernel rellena el array con un valor dado
 template <typename T>
