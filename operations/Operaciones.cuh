@@ -61,3 +61,14 @@ struct Producto{
 		return T(1);
 	}
 };
+
+struct Division{
+	template <typename T>
+	__device__ double operator()(T a, T b){
+		return static_cast<double>(a) / static_cast<double>(b);
+	}
+
+	static constexpr double inicializar(){
+		return double(1);
+	}
+};

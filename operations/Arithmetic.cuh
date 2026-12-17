@@ -42,6 +42,9 @@ void resta(TensorGPU<T>& A, T cte, size_t inf = 0, size_t sup = 0);
 template <typename T>
 void producto(TensorGPU<T>& A, T cte, size_t inf = 0, size_t sup = 0);
 
+template <typename T>
+void division(TensorGPU<T>& A, T cte, size_t inf = 0, size_t sup = 0);
+
 
 template <typename T, typename Operacion>
 void general(TensorGPU<T>& A, const TensorGPU<T>& B, size_t inf, size_t sup, Operacion op){
@@ -94,4 +97,9 @@ void resta(TensorGPU<T>& A, const TensorGPU<T>& B, size_t inf, size_t sup){
 template <typename T>
 void producto(TensorGPU<T>& A, T cte, size_t inf, size_t sup){
 	generalElement(A, cte, inf, sup, Producto{});
+}
+
+template <typename T>
+void division(TensorGPU<T>& A, T cte, size_t inf, size_t sup){
+	generalElement(A, cte, inf, sup, Division{});
 }
